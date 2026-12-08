@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tenho uma pergunta pra você 💌</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #ffe3ec, #ffd1dc 50%, #fbc2eb);
+    color: #4a1530;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card {
+    background: rgba(255,255,255,.88);
+    border-radius: 24px;
+    padding: 32px 24px;
+    width: min(92vw, 420px);
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(180,40,90,.25);
+  }
+  .emoji { font-size: 64px; line-height: 1; }
+  h1 { font-size: 26px; margin: 14px 0 8px; }
+  p { font-size: 16px; opacity: .85; }
+  .botoes { margin-top: 28px; display: flex; gap: 16px; justify-content: center; align-items: center; min-height: 60px; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 14px 32px; font-size: 18px; cursor: pointer; user-select: none; white-space: nowrap; }
+  #sim { background: #e63973; color: #fff; transition: transform .25s ease; }
+  #nao { background: #fff; color: #e63973; border: 2px solid #e63973; white-space: nowrap; }
+  #nao.fugindo { position: fixed; z-index: 10; transition: left .25s ease, top .25s ease; }
+  .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .opcao { background: #fff; border: 2px solid #f3b4c9; color: #4a1530; border-radius: 16px; padding: 16px 8px; font-size: 16px; font-weight: 600; }
+  .opcao.sel { border-color: #e63973; background: #ffe3ec; }
+  .campos { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; text-align: left; }
+  .campos label { font-size: 14px; font-weight: 600; }
+  .campos input { font: inherit; font-size: 16px; padding: 12px; border-radius: 12px; border: 2px solid #f3b4c9; width: 100%; background: #fff; color: #4a1530; }
+  .principal { background: #e63973; color: #fff; margin-top: 24px; width: 100%; }
+  .principal:disabled { opacity: .4; cursor: default; }
+  .resumo { margin-top: 18px; background: #ffe3ec; border-radius: 16px; padding: 16px; font-size: 17px; line-height: 1.6; }
+  .whats { background: #25d366; color: #fff; margin-top: 20px; width: 100%; }
+  .tela { display: none; }
+  .tela.ativa { display: block; animation: entra .4s ease; }
+  @keyframes entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .coracao { position: fixed; pointer-events: none; font-size: 26px; animation: sobe 3s linear forwards; z-index: 20; }
+  @keyframes sobe { to { transform: translateY(-110vh) rotate(25deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- Tela 1: a pergunta -->
+  <section class="tela ativa" id="t1">
+    <div class="emoji">💌</div>
+    <h1 id="pergunta"></h1>
+    <p>Pensa com carinho antes de responder...</p>
+    <div class="botoes">
+      <button id="sim">Sim 💖</button>
+      <button id="nao">Não</button>
+    </div>
+  </section>
+
+  <!-- Tela 2: o programa -->
+  <section class="tela" id="t2">
+    <div class="emoji">🥰</div>
+    <h1>Eu sabia!</h1>
+    <p>Agora escolhe o programa:</p>
+    <div class="opcoes" id="opcoes"></div>
+    <button class="principal" id="ir3" disabled>Próximo</button>
+  </section>
+
+  <!-- Tela 3: dia e hora -->
+  <section class="tela" id="t3">
+    <div class="emoji">📅</div>
+    <h1>Quando fica bom pra você?</h1>
+    <div class="campos">
+      <label for="dia">Dia</label>
+      <input type="date" id="dia">
+      <label for="hora">Horário</label>
+      <input type="time" id="hora" value="20:00">
+    </div>
+    <button class="principal" id="ir4" disabled>Fechado!</button>
+  </section>
+
+  <!-- Tela 4: confirmação -->
+  <section class="tela" id="t4">
+    <div class="emoji">💘</div>
+    <h1>Combinado!</h1>
+    <div class="resumo" id="resumo"></div>
+    <button class="whats" id="whats">Confirmar no WhatsApp</button>
+    <p id="print" style="margin-top:16px; display:none">Tira um print dessa tela e me manda 😄</p>
+  </section>
+
+</div>
+
+<script>
+  // ===== Ajuste aqui =====
+  const CONFIG = {
+    nomeDela: "",                 // ex.: "Ana" — vazio = pergunta sem nome
+    seuWhatsApp: "",              // ex.: "5511987654321" (DDI+DDD+número). Vazio = pede print
+    programas: ["🍕 Jantar", "🎬 Cinema", "🍦 Sorvete", "🍻 Barzinho"],
+    frasesNao: ["Não", "Tem certeza?", "Pensa melhor 🥺", "Errou o botão", "Esse tá quebrado", "Tenta o outro 😏", "Desiste 😂"]
+  };
+  // =======================
+
+  const $ = id => document.getElementById(id);
+  const escolha = { programa: null, dia: null, hora: null };
+
+  $("pergunta").textContent = CONFIG.nomeDela
+    ? `${CONFIG.nomeDela}, quer sair comigo?`
+    : "Quer sair comigo?";
+
+  function mostra(id) {
+    document.querySelectorAll(".tela").forEach(t => t.classList.remove("ativa"));
+    $(id).classList.add("ativa");
+  }
+
+  function chuvaDeCoracoes(qtd = 30) {
+    const simbolos = ["💖", "💕", "💘", "❤️", "😍"];
+    for (let i = 0; i < qtd; i++) {
+      const c = document.createElement("div");
+      c.className = "coracao";
+      c.textContent = simbolos[Math.floor(Math.random() * simbolos.length)];
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.top = 100 + Math.random() * 20 + "vh";
+      c.style.animationDelay = Math.random() * 1.2 + "s";
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4500);
+    }
+  }
+
+  // ----- O botão Não que foge -----
+  const nao = $("nao"), sim = $("sim");
+  let tentativas = 0;
+
+  let ultimaFuga = 0;
+  function foge(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const agora = Date.now();
+    if (agora - ultimaFuga < 350) return;   // um toque dispara vários eventos; conta só um
+    ultimaFuga = agora;
+    tentativas++;
+    nao.textContent = CONFIG.frasesNao[Math.min(tentativas, CONFIG.frasesNao.length - 1)];
+
+    const atual = nao.getBoundingClientRect();
+    if (!nao.classList.contains("fugindo")) {
+      // deixa um espaço vazio no lugar, pra o Sim não escorregar pra onde estava o Não
+      const vaga = document.createElement("span");
+      vaga.style.cssText = `display:inline-block;width:${atual.width}px;height:${atual.height}px`;
+      nao.after(vaga);
+      nao.style.left = atual.left + "px";
+      nao.style.top = atual.top + "px";
+      nao.classList.add("fugindo");
+      void nao.offsetWidth; // força o navegador a aplicar antes de animar
+    }
+
+    const m = 12;
+    const maxX = window.innerWidth - nao.offsetWidth - m;
+    const maxY = window.innerHeight - nao.offsetHeight - m;
+    const s = sim.getBoundingClientRect();
+    let x, y, n = 0;
+    do {
+      x = m + Math.random() * Math.max(maxX - m, 0);
+      y = m + Math.random() * Math.max(maxY - m, 0);
+      n++;
+    } while (n < 40 && (
+      Math.hypot(x - atual.left, y - atual.top) < 140 ||                 // longe de onde estava
+      (x < s.right + 10 && x + nao.offsetWidth > s.left - 10 &&          // não cobre o Sim
+       y < s.bottom + 10 && y + nao.offsetHeight > s.top - 10)
+    ));
+    nao.style.left = x + "px";
+    nao.style.top = y + "px";
+
+    sim.style.transform = `scale(${Math.min(1 + tentativas * 0.12, 1.8)})`;
+  }
+
+  nao.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") foge(); });
+  nao.addEventListener("pointerdown", foge);
+  nao.addEventListener("touchstart", foge, { passive: false });
+  nao.addEventListener("click", foge);
+
+  sim.addEventListener("click", () => {
+    nao.style.display = "none";
+    chuvaDeCoracoes();
+    mostra("t2");
+  });
+
+  // ----- Tela 2: programa -----
+  CONFIG.programas.forEach(p => {
+    const b = document.createElement("button");
+    b.className = "opcao";
+    b.textContent = p;
+    b.onclick = () => {
+      document.querySelectorAll(".opcao").forEach(o => o.classList.remove("sel"));
+      b.classList.add("sel");
+      escolha.programa = p;
+      $("ir3").disabled = false;
+    };
+    $("opcoes").appendChild(b);
+  });
+  $("ir3").onclick = () => mostra("t3");
+
+  // ----- Tela 3: dia e hora -----
+  const hoje = new Date();
+  $("dia").min = new Date(hoje.getTime() - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const valida = () => { $("ir4").disabled = !($("dia").value && $("hora").value); };
+  $("dia").addEventListener("input", valida);
+  $("hora").addEventListener("input", valida);
+
+  $("ir4").onclick = () => {
+    escolha.dia = $("dia").value;
+    escolha.hora = $("hora").value;
+    const [a, mes, d] = escolha.dia.split("-");
+    const dataBR = new Date(+a, +mes - 1, +d).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+    $("resumo").innerHTML = `${escolha.programa}<br>📅 ${dataBR}<br>⏰ ${escolha.hora}`;
+
+    const texto = `Sim! 💖 Bora: ${escolha.programa}, ${dataBR}, às ${escolha.hora}.`;
+    if (CONFIG.seuWhatsApp) {
+      $("whats").onclick = () => window.open(`https://wa.me/${CONFIG.seuWhatsApp}?text=${encodeURIComponent(texto)}`, "_blank");
+    } else {
+      $("whats").style.display = "none";
+      $("print").style.display = "block";
+    }
+    chuvaDeCoracoes(40);
+    mostra("t4");
+  };
+</script>
+</body>
+</html>
