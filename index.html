@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Tenho uma pergunta pra você 💌</title>
+<title>Nicolle, tenho uma pergunta pra você 💌</title>
+<meta property="og:title" content="Nicolle, tenho uma pergunta pra você 💌">
+<meta property="og:description" content="Fiz isso só pra você. Abre aí 🥺">
+<meta name="description" content="Fiz isso só pra você. Abre aí 🥺">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; }
@@ -53,6 +56,7 @@
   <!-- Tela 1: a pergunta -->
   <section class="tela ativa" id="t1">
     <div class="emoji">💌</div>
+    <p id="feito"></p>
     <h1 id="pergunta"></h1>
     <p>Pensa com carinho antes de responder...</p>
     <div class="botoes">
@@ -97,10 +101,10 @@
 <script>
   // ===== Ajuste aqui =====
   const CONFIG = {
-    nomeDela: "",                 // ex.: "Ana" — vazio = pergunta sem nome
+    nomeDela: "Nicolle",          // vazio = pergunta sem nome
     seuWhatsApp: "",              // ex.: "5511987654321" (DDI+DDD+número). Vazio = pede print
     programas: ["🍕 Jantar", "🎬 Cinema", "🍦 Sorvete", "🍻 Barzinho"],
-    frasesNao: ["Não", "Tem certeza?", "Pensa melhor 🥺", "Errou o botão", "Esse tá quebrado", "Tenta o outro 😏", "Desiste 😂"]
+    frasesNao: ["Não", "Tem certeza, Nicolle?", "Pensa melhor 🥺", "Errou o botão", "Esse tá quebrado", "Nicolle, tenta o outro 😏", "Desiste 😂"]
   };
   // =======================
 
@@ -110,6 +114,12 @@
   $("pergunta").textContent = CONFIG.nomeDela
     ? `${CONFIG.nomeDela}, quer sair comigo?`
     : "Quer sair comigo?";
+  if (CONFIG.nomeDela) {
+    $("feito").textContent = `Fiz isso só pra você, ${CONFIG.nomeDela} ✨`;
+    $("feito").style.cssText = "font-size:14px; font-weight:600; color:#e63973; margin-top:14px; opacity:1";
+    $("t2").querySelector("h1").textContent = `Eu sabia, ${CONFIG.nomeDela}!`;
+    $("t4").querySelector("h1").textContent = `Combinado, ${CONFIG.nomeDela}!`;
+  }
 
   function mostra(id) {
     document.querySelectorAll(".tela").forEach(t => t.classList.remove("ativa"));
